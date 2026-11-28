@@ -7,8 +7,10 @@ soc = "s5l8950x"
 architecture = "arm"
 image_format = "img3"
 platform = "apple-armv7"
+reference_version = "8.4.1"
 stages = ["iBSS", "iBEC"]
 
 [evidence]
-platform = "32-bit kernelcache in the IPSW; not run"
-stages = "iBSS far smaller than iBEC in the IPSW; not run"
+platform = "32-bit kernelcache (dual Apple Swift) in 8.4.1 / 12H321 IPSW; N42 core DTS and m1n1 armv7 port built, awaiting first device flight"
+stages = "iBSS (78 KB) and iBEC (287 KB, iBoot-2261.30.37) verified in 8.4.1 / 12H321 IPSW; kDFU -> iBSS -> iBEC -> devicetree + bootx -> m1n1"
+reference_version = "iOS 8.4.1 (12H321) has public IMG3 keys for iBSS, iBEC, and DeviceTree and matches the jailbroken kDFU entry"

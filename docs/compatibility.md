@@ -84,7 +84,7 @@ Which A9 do I have? iOS doesn't show it. In DFU mode, `orchard install` names th
 | A5 | S5L8940X | `0x8940` | – | – | apple-armv7 | iBSS + iBEC | – | 4 | 0 | 0 |
 | A5 | S5L8942X | `0x8942` | – | – | apple-armv7 | iBSS + iBEC | – | 4 | 1 | 1 |
 | A5X | S5L8945X | `0x8945` | – | – | apple-armv7 | iBSS + iBEC | – | 3 | 1 | 1 |
-| A6 | S5L8950X | `0x8950` | – | – | apple-armv7 | iBSS + iBEC | – | 4 | 0 | 0 |
+| A6 | S5L8950X | `0x8950` | – | – | apple-armv7 | iBSS + iBEC | – | 4 | 1 | 1 |
 | A6X | S5L8955X | `0x8955` | – | – | apple-armv7 | iBSS + iBEC | – | 3 | 0 | 0 |
 | A7 | S5L8960X | `0x8960` | cyclone | 4096 | apple-4k | iBSS + iBEC | – | 11 | 11 | 11 |
 | A8 | T7000 | `0x7000` | typhoon | 4096 | apple-4k | iBSS + iBEC | – | 5 | 5 | 5 |
@@ -115,7 +115,7 @@ Which A9 do I have? iOS doesn't show it. In DFU mode, `orchard install` names th
 | A5X | iPad 3 (CDMA) | `j2` | iPad3,2 | known | – | – | – | – | 13G37 |
 | A5X | iPad 3 (GSM) | `j2a` | iPad3,3 | known | – | – | – | – | 13G37 |
 | A6 | iPhone 5 (GSM) | `n41` | iPhone5,1 | known | – | – | – | – | 14G61 |
-| A6 | iPhone 5 (Global) | `n42` | iPhone5,2 | known | – | – | – | – | 14G61 |
+| A6 | iPhone 5 (Global) | `n42` | iPhone5,2 | experimental | – | kdfu-m1n1 | yes | yes | 12H321 |
 | A6 | iPhone 5c (GSM) | `n48` | iPhone5,3 | known | – | – | – | – | 14G60 |
 | A6 | iPhone 5c (Global) | `n49` | iPhone5,4 | known | – | – | – | – | 14G60 |
 | A6X | iPad 4 (Wi-Fi) | `p101` | iPad3,4 | known | – | – | – | – | 14G60 |
@@ -208,6 +208,7 @@ Boards Orchard builds for. States: working, untested, missing, none (no such har
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `p105` | working | untested | untested | missing | untested | untested | missing | missing | missing | missing | working | working | untested | untested | untested | none | untested | untested | untested | missing | missing | working | working | missing | untested | missing | missing | missing |
 | `j1` | untested | missing | untested | missing | untested | missing | missing | missing | missing | none | missing | missing | untested | untested | missing | none | untested | missing | missing | missing | missing | untested | untested | missing | untested | untested | missing | missing |
+| `n42` | untested | missing | missing | missing | missing | missing | missing | missing | missing | none | missing | missing | missing | missing | missing | missing | missing | missing | missing | missing | missing | untested | untested | missing | missing | missing | missing | missing |
 | `j71` | working | working | working | missing | working | working | working | working | working | none | working | working | working | working | working | none | working | working | working | working | working | working | working | missing | working | missing | missing | none |
 | `j72` | working | working | working | missing | working | working | working | untested | untested | none | working | working | working | untested | untested | missing | working | working | working | untested | untested | working | working | missing | working | missing | missing | none |
 | `j73` | untested | untested | untested | missing | untested | untested | untested | untested | untested | none | untested | untested | untested | untested | untested | missing | untested | untested | untested | untested | untested | untested | untested | missing | untested | missing | missing | none |

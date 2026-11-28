@@ -1,0 +1,20 @@
+{
+  "schema": 2,
+  "device": "iPhone5,2",
+  "ipsw": {
+    "version": "8.4.1",
+    "build": "12H321",
+    "url": "https://secure-appldnld.apple.com/ios8.4.1/031-31065-20150812-7518F132-3C8F-11E5-A96A-A11A3A53DB92/iPhone5,2_8.4.1_12H321_Restore.ipsw",
+    "bytes": 1656563298,
+    "sha256": "9757457a242e9e3ce613a10a671e464631777b7d347c7b47c281c8ec1f1d0668"
+  },
+  "inputs": {
+    "DeviceTree.n42ap.img3": {
+      "ipsw": {
+        "zip": "Firmware/all_flash/all_flash.n42ap.production/DeviceTree.n42ap.img3"
+      },
+      "sha256": "41feb6c5372def063433b417b3d089ed773c1bb9330dc3d6c8b6eccf93301d3c"
+    }
+  },
+  "outputs": []
+}

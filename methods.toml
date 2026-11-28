@@ -18,6 +18,13 @@ boot_json = false
 stages = []
 loader = "cascadia"
 
+["kdfu-m1n1"]
+entries = ["kdfu"]
+description = "kDFU from a jailbroken iOS via kloader, patched iBSS and iBEC, then m1n1 via devicetree and bootx"
+boot_json = false
+stages = ["iBSS", "iBEC"]
+loader = "m1n1"
+
 ["recovery-autogo"]
 entries = ["pico-checkm8", "kdfu"]
 description = "Patched iBSS and iBEC with an autogo hook, then an ARM32 staging bundle"

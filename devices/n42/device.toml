@@ -1,5 +1,4 @@
-# iPhone 5 (Global) (N42): identity from public sources
-# (tools/catalog/generate). No Orchard bring-up yet; see docs/device-bring-up.md.
+# iPhone 5 (Global) (N42): Apple A6 (S5L8950X), booted via kDFU -> iBSS -> iBEC -> m1n1 (armv7) -> Linux.
 schema = 1
 kind = "hardware.device"
 
@@ -7,7 +6,57 @@ kind = "hardware.device"
 profile = "n42"
 name = "iPhone 5 (Global)"
 apple_products = ["iPhone5,2"]
+dt_compatible = ["apple,n42ap"]
 
 [match.dfu]
 chip = 0x8950
 board = 0x02
+
+[boot]
+methods = ["kdfu-m1n1"]
+entries = ["kdfu"]
+# Entered from jailbroken iOS 8.4.1 (12H321) via kloader with a signature-patched
+# iBSS; from kDFU the host sends patched iBEC, Apple DeviceTree (devicetree), and
+# m1n1-armv7.macho wrapped as an IMG3 kernel (bootx), matching routes.toml [boot.ibss].
+
+[kernel]
+platform = "apple-armv7"
+dtb = "s5l8950x-n42"
+
+[firmware]
+recipe = "firmware.json"
+
+[support]
+status = "experimental"
+
+# States: working, untested, missing, none (features.toml).
+# Core bring-up built for first flight; peripherals are tracked separately.
+[features]
+display = "untested"
+screen_off = "missing"
+backlight = "missing"
+gpu_desktop = "missing"
+touch = "missing"
+buttons = "missing"
+accelerometer = "missing"
+gyroscope = "missing"
+light_sensor = "missing"
+touch_id = "none"
+storage_read = "missing"
+storage_write = "missing"
+wifi = "missing"
+bluetooth_input = "missing"
+bluetooth_audio = "missing"
+cellular = "missing"
+battery = "missing"
+charging = "missing"
+charging_control = "missing"
+suspend = "missing"
+resume = "missing"
+usb_serial = "untested"
+usb_network = "untested"
+usb_host = "missing"
+audio_output = "missing"
+audio_input = "missing"
+camera = "missing"
+video_decode_hevc = "missing"

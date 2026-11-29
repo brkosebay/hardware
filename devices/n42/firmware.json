@@ -36,6 +36,14 @@
       },
       "device": "/usr/sbin/BlueTool",
       "sha256": "eb6730996c2bbf158b3599ec45d3fe2e27391f450a51586ab56bca11677d36a7"
+    },
+    "kernelcache": {
+      "ipsw": {
+        "kernelcache": true
+      },
+      "device": {
+        "kernelcache": "active"
+      }
     }
   },
   "outputs": [
@@ -68,6 +76,17 @@
         {
           "step": "bluetool-hcd@1",
           "input": "BlueTool"
+        }
+      ]
+    },
+    {
+      "destination": "lib/firmware/apple/sgx543-s5l8950x.fw",
+      "sha256": "af28fc9bc72df176768436b2784f4036139f154a95c4f812cfd24f12b4efd5e3",
+      "steps": [
+        {
+          "step": "sgx543-from-kernelcache@1",
+          "input": "kernelcache",
+          "build": "12H321"
         }
       ]
     }

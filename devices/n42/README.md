@@ -53,6 +53,13 @@ image.
 `heineken-m-ms.txt` NVRAM), the Bluetooth patchram (`BCM4334B1 37.4 MHz
 Centennial Murata` from BlueTool) and `N42.mtprops` from the 12H321 IPSW.
 
+It also takes the GPU's microkernel out of the kernelcache:
+`apple/sgx543-s5l8950x.fw`, from the `sgx543-from-kernelcache@1` step. The
+A6's GPU kext is another build than the A5's (class `SGXDriver543RC2`,
+`__data` 0x14eb4 and `__const` 0x300 bytes), so the A6 has its own file
+and the kernel driver its own offsets into it. It needs a tools release
+whose step takes that class.
+
 The touchscreen also needs `apple/z2-n42.bin`: the `Constructed Firmware`
 of profile `C1F57,1` in `N42.mtprops`, one HBPP DATA packet (`18 e1 30 01`,
 load address 0), installed unchanged. No existing step produces it, because

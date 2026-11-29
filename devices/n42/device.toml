@@ -1,5 +1,4 @@
-# iPhone 5 (Global) (N42): identity from public sources
-# (tools/catalog/generate). No Orchard bring-up yet; see docs/device-bring-up.md.
+# iPhone 5 (Global) (N42): identity, kernel and manual boot prerequisites.
 schema = 1
 kind = "hardware.device"
 
@@ -7,7 +6,64 @@ kind = "hardware.device"
 profile = "n42"
 name = "iPhone 5 (Global)"
 apple_products = ["iPhone5,2"]
+dt_compatible = ["apple,n42ap"]
 
 [match.dfu]
 chip = 0x8950
 board = 0x02
+
+[boot]
+methods = ["jailbreak-kdfu-m1n1"]
+entries = ["kdfu"]
+# Booted from a jailbroken iOS 8.4.1 (12H321): kloader enters kDFU, a patched
+# iBSS and iBEC follow, and iBEC starts the 32-bit m1n1 with bootx (README.md).
+# orchard's launcher does not run this chain yet.
+
+[kernel]
+platform = "apple-armv7"  # kernel/series/apple-armv7, kernel/configs/apple-armv7
+dtb = "s5l8950x-n42"      # arch/arm/boot/dts/apple/<dtb>.dtb
+
+[firmware]
+recipe = "firmware.json"
+
+# The NAND driver and SFTL are read-only on the S5L8950X: no program or erase
+# path, and the boot chain lives on the same NAND.
+[storage]
+reclaims = false
+
+[support]
+status = "supported"
+
+# States: working, untested, missing, none (features.toml).
+# "working" means seen on one iPhone5,2 from RAM, with OrchardLinux/linux
+# `armv7` plus the S5L8950X kernel series (README.md), built with clang 19
+# in the platform's toolchain image. They hold once that series is merged.
+[features]
+display = "working" # simplefb on iBoot's 640x1136 scanout, fbcon.
+screen_off = "missing"
+backlight = "working" # LM3534 over I2C and DWI; brightness written and read back.
+gpu_desktop = "missing"
+touch = "untested" # The kernel boots the Z2 digitizer and logs moving one-finger frames; event0 not checked yet.
+buttons = "untested" # gpio-keys probes Home, Hold, Volume Up/Down and Ringer; presses not checked.
+accelerometer = "missing"
+gyroscope = "missing"
+light_sensor = "missing"
+touch_id = "none"
+storage_read = "working" # SFTL loads read-only; the System partition's HFS+ mounts read-only.
+storage_write = "missing"
+wifi = "working" # BCM4334 on HSIC: WPA2 on 5 GHz, DHCP, DNS and HTTP.
+bluetooth_input = "untested" # BCM4334 patchram loads; not brought up or scanned yet.
+bluetooth_audio = "missing"
+cellular = "missing"
+battery = "working" # bq27540 over HDQ on UART5, Apple's transaction.
+charging = "untested" # The D1972 reports VBUS online and its input limit.
+charging_control = "missing" # The charger driver runs disarmed: it logs and writes nothing.
+suspend = "missing"
+resume = "missing"
+usb_serial = "working" # ttyGS0 shell, no clk_ignore_unused.
+usb_network = "working"
+usb_host = "missing"
+audio_output = "missing"
+audio_input = "missing"
+camera = "missing"
+video_decode_hevc = "missing"

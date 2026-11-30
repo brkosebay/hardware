@@ -1,7 +1,7 @@
 #!/bin/busybox sh
 # orchard's initrd for installed systems: load storage, mount the root that
 # root=PARTUUID= names (on a GPT or LwVM disk), start its init. The same for every distribution and
-# init system; only BusyBox and the platform's storage modules are inside.
+# init system. If it cannot start, offer a shell on the console and over USB.
 export PATH=/bin
 [ -e /bin/mount ] || /bin/busybox --install -s /bin
 mount -t proc -o nodev,noexec,nosuid proc /proc
@@ -9,8 +9,98 @@ mount -t sysfs -o nodev,noexec,nosuid sysfs /sys
 mount -t devtmpfs -o mode=0755,nosuid dev /dev
 exec </dev/console >/dev/console 2>&1
 
+# USB for the host: network (usb0) and a serial console (ttyGS0), named after
+# the system, so `orchard devices` sees it. What runs on them is the system's.
+usb_gadget() {
+    g=/sys/kernel/config/usb_gadget/orchard-system
+    mkdir -p /sys/kernel/config && mount -t configfs -o nodev,noexec,nosuid configfs /sys/kernel/config 2>/dev/null
+    [ ! -e "$g" ] || return 0
+    name=$(sed -n 's/^NAME=//p' /newroot/etc/os-release /newroot/usr/lib/os-release 2>/dev/null | head -1 | tr -d "\"'")
+    board=$(tr '\000' '\n' < /proc/device-tree/compatible | head -1)
+    # One serial for every boot of this unit (docs/device-protocol.md), or
+    # the per-boot one if the helper fails: USB must always come up.
+    serial=$(sh /etc/orchard/usb-identity 2>/dev/null) ||
+        serial="BOOT:$(cat /proc/sys/kernel/random/boot_id) BOARD:${board#apple,}"
+    if [ "$1" = rescue ] && [ -s /install/ecid ]; then
+        case "$serial" in BOOT:*) serial="ECID:$(cat /install/ecid) BOARD:${board#apple,}" ;; esac
+    fi
+    # Apple's vendor ID with a product ID macOS lists among the devices it
+    # grants 2400 mA (docs/device-protocol.md), so a Mac charges the tablet
+    # at full speed. As an interface-association composite (class 0xef/2/1)
+    # macOS binds its generic composite driver, which delivers the grant,
+    # and still the CDC network and serial drivers.
+    mkdir "$g" &&
+    echo 0x05ac > "$g/idVendor" &&
+    echo 0x1014 > "$g/idProduct" &&
+    echo 0xef > "$g/bDeviceClass" &&
+    echo 0x02 > "$g/bDeviceSubClass" &&
+    echo 0x01 > "$g/bDeviceProtocol" &&
+    mkdir -p "$g/strings/0x409" "$g/configs/c.1/strings/0x409" &&
+    echo 'Orchard Linux' > "$g/strings/0x409/manufacturer" &&
+    echo "${name:-Linux}" > "$g/strings/0x409/product" &&
+    echo "$serial" > "$g/strings/0x409/serialnumber" &&
+    echo 'USB network and serial' > "$g/configs/c.1/strings/0x409/configuration" &&
+    echo 500 > "$g/configs/c.1/MaxPower" &&
+    mkdir "$g/functions/ncm.usb0" "$g/functions/acm.usb0" &&
+    ln -s "$g/functions/ncm.usb0" "$g/configs/c.1/ncm.usb0" &&
+    ln -s "$g/functions/acm.usb0" "$g/configs/c.1/acm.usb0" &&
+    basename "$(ls -d /sys/class/udc/* | head -1)" > "$g/UDC"
+}
+
+# Start SSH only with a key supplied in the initrd or install add-on.
+rescue_ssh() (
+    umask 077
+    export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/install
+    command -v dropbear >/dev/null || return 1
+    for keys in /root/.ssh/authorized_keys /etc/orchard/authorized_keys /install/authorized_keys; do
+        [ ! -s "$keys" ] || break
+    done
+    [ -s "$keys" ] || return 1
+    mkdir -p /root/.ssh /etc/dropbear /dev/pts || return 1
+    chmod 700 /root/.ssh || return 1
+    [ "$keys" = /root/.ssh/authorized_keys ] || cp "$keys" /root/.ssh/authorized_keys || return 1
+    chmod 600 /root/.ssh/authorized_keys || return 1
+    [ -e /etc/passwd ] || echo 'root:x:0:0:root:/root:/bin/sh' > /etc/passwd || return 1
+    [ -e /etc/group ] || echo 'root:x:0:' > /etc/group || return 1
+    [ -e /dev/pts/ptmx ] || mount -t devpts -o mode=0620,ptmxmode=0666 devpts /dev/pts || return 1
+    set -- -R
+    [ ! -s /install/host_key ] || set -- -r /install/host_key
+    dropbear -E -s -g -j -k "$@" -P "$rescue/dropbear.pid" -p 172.16.42.1:22
+)
+
 stop() {
     echo "orchard initrd: $1"
+    /bin/busybox --install -s /bin
+    rescue=/run/orchard-rescue
+    mkdir -p "$rescue"
+    dmesg > "$rescue/dmesg.txt"
+    {
+        echo "$1"
+        echo "root PARTUUID=${root:-<unset>}"
+        grep -iE 'fail|error' "$rescue/dmesg.txt" | tail -20
+    } > "$rescue/reason.txt"
+
+    # An early storage module failure can precede the USB controller's probe.
+    for delay in 1 2 3 4 5; do
+        set -- /sys/class/udc/*
+        [ ! -e "$1" ] || break
+        sleep 1
+    done
+    if usb_gadget rescue && [ -n "$(cat "$g/UDC")" ] && [ -c /dev/ttyGS0 ]; then
+        (while :; do getty -n -l /bin/sh 115200 ttyGS0 vt100; sleep 1; done) &
+        ssh=
+        if ifconfig usb0 172.16.42.1 netmask 255.255.255.252 up; then
+            mkdir -p /var/run
+            touch /run/udhcpd.leases
+            udhcpd -f /etc/orchard/udhcpd.conf > "$rescue/udhcpd.log" 2>&1 &
+            if rescue_ssh > "$rescue/ssh.log" 2>&1; then
+                ssh=' and SSH (root@172.16.42.1)'
+            fi
+        fi
+        echo "Rescue shell available over USB serial (ttyGS0)$ssh."
+    else
+        echo 'orchard initrd: USB rescue gadget unavailable'
+    fi
     echo 'Starting a shell on the console; the system did not start.'
     exec sh
 }
@@ -94,40 +184,6 @@ mkdir -p /newroot
 mount ${fstype:+-t "$fstype"} -o "$mode${flags:+,$flags}" "$device" /newroot || stop "could not mount $device"
 [ -x "/newroot$init" ] || [ -L "/newroot$init" ] || stop "the root has no $init"
 
-# USB for the host: network (usb0) and a serial console (ttyGS0), named after
-# the system, so `orchard devices` sees it. What runs on them is the system's.
-usb_gadget() {
-    g=/sys/kernel/config/usb_gadget/orchard-system
-    mkdir -p /sys/kernel/config && mount -t configfs -o nodev,noexec,nosuid configfs /sys/kernel/config 2>/dev/null
-    [ ! -e "$g" ] || return 0
-    name=$(sed -n 's/^NAME=//p' /newroot/etc/os-release /newroot/usr/lib/os-release 2>/dev/null | head -1 | tr -d "\"'")
-    board=$(tr '\000' '\n' < /proc/device-tree/compatible | head -1)
-    # One serial for every boot of this unit (docs/device-protocol.md), or
-    # the per-boot one if the helper fails: USB must always come up.
-    serial=$(sh /etc/orchard/usb-identity 2>/dev/null) ||
-        serial="BOOT:$(cat /proc/sys/kernel/random/boot_id) BOARD:${board#apple,}"
-    # Apple's vendor ID with a product ID macOS lists among the devices it
-    # grants 2400 mA (docs/device-protocol.md), so a Mac charges the tablet
-    # at full speed. As an interface-association composite (class 0xef/2/1)
-    # macOS binds its generic composite driver, which delivers the grant,
-    # and still the CDC network and serial drivers.
-    mkdir "$g" &&
-    echo 0x05ac > "$g/idVendor" &&
-    echo 0x1014 > "$g/idProduct" &&
-    echo 0xef > "$g/bDeviceClass" &&
-    echo 0x02 > "$g/bDeviceSubClass" &&
-    echo 0x01 > "$g/bDeviceProtocol" &&
-    mkdir -p "$g/strings/0x409" "$g/configs/c.1/strings/0x409" &&
-    echo 'Orchard Linux' > "$g/strings/0x409/manufacturer" &&
-    echo "${name:-Linux}" > "$g/strings/0x409/product" &&
-    echo "$serial" > "$g/strings/0x409/serialnumber" &&
-    echo 'USB network and serial' > "$g/configs/c.1/strings/0x409/configuration" &&
-    echo 500 > "$g/configs/c.1/MaxPower" &&
-    mkdir "$g/functions/ncm.usb0" "$g/functions/acm.usb0" &&
-    ln -s "$g/functions/ncm.usb0" "$g/configs/c.1/ncm.usb0" &&
-    ln -s "$g/functions/acm.usb0" "$g/configs/c.1/acm.usb0" &&
-    basename "$(ls -d /sys/class/udc/* | head -1)" > "$g/UDC"
-}
 usb_gadget || echo 'orchard initrd: no USB gadget; continuing without USB'
 
 for name in dev proc sys; do

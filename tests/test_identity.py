@@ -153,7 +153,7 @@ class GadgetIdentity(unittest.TestCase):
                 source = (ROOT / relative).read_text()
                 if relative.endswith('/init'):
                     start = source.index('usb_gadget() {')
-                    source = source[start:source.index('\nusb_gadget ||', start)] + '\nusb_gadget'
+                    source = source[start:source.index('\n}', start) + 2] + '\nusb_gadget'
                 else:
                     source = source[source.index('name=$(cat'):source.index('\nifconfig ')]
                 for directory in ('sys/kernel/config/usb_gadget', 'sys/class/udc/usbdev',
@@ -185,7 +185,8 @@ class MacCurrentIdentity(unittest.TestCase):
 
     def test_the_installed_gadget_asks_for_the_mac_current_identity(self):
         init = (ROOT / 'boot/initramfs/root/init').read_text()
-        gadget = init[init.index('usb_gadget() {'):init.index('\nusb_gadget ||')]
+        start = init.index('usb_gadget() {')
+        gadget = init[start:init.index('\n}', start) + 2]
         self.assertIn('echo 0x1014 > "$g/idProduct"', gadget)
         self.assertIn('echo 0xef > "$g/bDeviceClass"', gadget)
 

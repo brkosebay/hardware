@@ -121,7 +121,7 @@ def build(directory, *, kernels, tools, commit, loaders=None):
     """
     for name, path in (loaders or {}).items():
         shutil.copyfile(path, directory / f'{name}.bin')
-    layers = {name: platform.build(name, directory, bundle=bundle, busybox=tools / 'busybox')
+    layers = {name: platform.build(name, directory, bundle=bundle, busybox=tools / 'busybox', dropbear=tools / 'dropbear')
               for name, bundle in kernels.items()}
     write_install_tools(tools, directory / 'install-tools.tar.gz')
     write_board_data(directory / 'board-data.tar.gz')
@@ -145,7 +145,8 @@ def build_armv7(directory, *, kernels, tools, commit, loaders):
         target = directory / f'cascadia-{board}.bin'
         shutil.copyfile(path, target)
         cascadia[board] = receipt(target)
-    layers = {name: platform.build(name, directory, bundle=bundle, busybox=tools / 'busybox', root_architecture='arm')
+    layers = {name: platform.build(name, directory, bundle=bundle, busybox=tools / 'busybox',
+                                   dropbear=tools / 'dropbear', root_architecture='arm')
               for name, bundle in kernels.items()}
     write_install_tools(tools, directory / 'install-tools-armv7.tar.gz')
     board_data = directory / 'board-data.tar.gz'

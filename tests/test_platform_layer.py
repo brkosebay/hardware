@@ -64,10 +64,12 @@ class PlatformLayer(unittest.TestCase):
         self.assertEqual(description, {'schema': 1, 'platform': 'apple-16k', 'kernel_release': RELEASE,
                                        'boards': dict(sorted(self.boards.items()))})
 
-    def test_the_initrd_carries_busybox_and_the_storage_modules_only(self):
+    def test_the_initrd_carries_busybox_rescue_tools_and_only_early_modules(self):
         import gzip, io
         from orchard.image.initramfs import record  # noqa: F401  (format reference)
-        receipt = platform.build('apple-16k', self.work, bundle=self.bundle, busybox=self.busybox)
+        dropbear = self.work / 'dropbear'
+        dropbear.write_bytes(b'static dropbear')
+        receipt = platform.build('apple-16k', self.work, bundle=self.bundle, busybox=self.busybox, dropbear=dropbear)
         with tarfile.open(self.work / receipt['file']) as archive:
             data = archive.extractfile(f'usr/lib/modules/{RELEASE}/initrd').read()
         names = {}
@@ -82,6 +84,8 @@ class PlatformLayer(unittest.TestCase):
             names[name] = stream.read(fields[6])
             stream.read(-fields[6] % 4)
         base = f'lib/modules/{RELEASE}/'
+        self.assertEqual(names['etc/orchard/udhcpd.conf'], (ROOT / 'boot/initramfs/install/udhcpd.conf').read_bytes())
+        self.assertEqual(names['bin/dropbear'], b'static dropbear')
         self.assertEqual(names['bin/busybox'], b'static busybox')
         self.assertEqual(names['init'], (ROOT / 'boot/initramfs/root/init').read_bytes())
         self.assertEqual(names['etc/orchard/usb-identity'], (ROOT / 'boot/session/usb-identity').read_bytes())

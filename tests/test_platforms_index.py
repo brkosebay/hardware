@@ -27,7 +27,8 @@ class PlatformsIndex(unittest.TestCase):
             (self.tools / tool).write_bytes(tool.encode())
 
     def build(self):
-        def layer(name, directory, *, bundle, busybox):
+        def layer(name, directory, *, bundle, dropbear, busybox):
+            self.assertEqual(dropbear, self.tools / 'dropbear')
             self.assertEqual(bundle, self.work / 'kernels' / name / 'components/kernel')
             self.assertEqual(busybox, self.tools / 'busybox')
             path = directory / f'platform-{name}.tar.gz'

@@ -75,7 +75,8 @@ class Index(unittest.TestCase):
         (self.work / 'loader.bin').write_bytes(b'LOADER')
 
     def test_the_32_bit_index_sits_next_to_platforms_toml(self):
-        def layer(name, directory, *, bundle, busybox, root_architecture):
+        def layer(name, directory, *, bundle, dropbear, busybox, root_architecture):
+            self.assertEqual(dropbear, self.tools / 'dropbear')
             self.assertEqual((name, root_architecture, busybox), ('apple-armv7', 'arm', self.tools / 'busybox'))
             path = directory / f'platform-{name}.tar.gz'
             path.write_bytes(b'LAYER')

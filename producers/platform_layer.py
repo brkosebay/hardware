@@ -213,8 +213,8 @@ def tools(hardware=None, cache=None, platform='apple-16k'):
     raise ValueError("Give orchard's static BusyBox (--busybox)")
 
 
-def initrd(modules, release, busybox, *, hardware=None, storage_modules=STORAGE_MODULES):
-    """orchard's initrd for installed systems: BusyBox, the storage modules and their dependencies.
+def initrd(modules, release, busybox, *, hardware=None, storage_modules=STORAGE_MODULES, dropbear=None):
+    """orchard's initrd for installed systems: BusyBox, early modules and optional rescue SSH.
 
     MODULES is {path: (data, mode)} as module_files gives it.
     """
@@ -240,6 +240,9 @@ def initrd(modules, release, busybox, *, hardware=None, storage_modules=STORAGE_
                                                     'lib', 'lib/modules', 'lib/modules/' + release)}
     entries['init'] = (stat.S_IFREG | 0o755, (hardware / 'boot/initramfs/root/init').read_bytes())
     entries['etc/orchard/usb-identity'] = (stat.S_IFREG | 0o644, (hardware / 'boot/session/usb-identity').read_bytes())
+    entries['etc/orchard/udhcpd.conf'] = (stat.S_IFREG | 0o644, (hardware / 'boot/initramfs/install/udhcpd.conf').read_bytes())
+    if dropbear is not None:
+        entries['bin/dropbear'] = (stat.S_IFREG | 0o755, Path(dropbear).read_bytes())
     entries['bin/busybox'] = (stat.S_IFREG | 0o755, Path(busybox).read_bytes())
     # Pre-create the applets boot/initramfs/root/init uses so boot skips
     # `busybox --install -s /bin` creating hundreds of symlinks on every start.
@@ -303,7 +306,7 @@ def screens(hardware, board_dtbs):
     return (json.dumps(document, indent=1) + '\n').encode()
 
 
-def files(bundle, platform, board_dtbs, *, busybox, hardware=None):
+def files(bundle, platform, board_dtbs, *, busybox, hardware=None, dropbear=None):
     """(kernel release, {path: (data, mode)}) of PLATFORM's layer from a staged kernel BUNDLE."""
     hardware = Path(hardware or ROOT)
     described = descriptor(hardware, sorted(board_dtbs)[0])
@@ -313,7 +316,7 @@ def files(bundle, platform, board_dtbs, *, busybox, hardware=None):
     result[base + 'vmlinuz'] = ((bundle / described['image']).read_bytes(), 0o644)
     modules_to_load = storage_modules(hardware, platform)
     result[base + 'initrd'] = (initrd(result, release, busybox, hardware=hardware,
-                                     storage_modules=modules_to_load), 0o644)
+                                     storage_modules=modules_to_load, dropbear=dropbear), 0o644)
     for dtb in sorted(set(board_dtbs.values())):
         path = bundle / 'dtbs' / (dtb + '.dtb')
         if path.is_symlink() or not path.is_file():
@@ -360,7 +363,7 @@ def write(layer, output):
 
 
 def build(platform, output_directory, *, hardware=None, cache=None, bundle=None, busybox=None,
-          root_architecture=None):
+          root_architecture=None, dropbear=None):
     """PLATFORM's layer as OUTPUT_DIRECTORY/platform-PLATFORM.tar.gz, plus its receipt.
 
     BUNDLE is a staged kernel bundle and BUSYBOX orchard's static BusyBox;
@@ -376,7 +379,9 @@ def build(platform, output_directory, *, hardware=None, cache=None, bundle=None,
     if root_architecture is not None:
         if elf_architecture(busybox.read_bytes()) != root_architecture:
             raise ValueError('Platform initrd BusyBox differs from the root architecture')
-    release, layer = files(bundle, platform, board_dtbs, busybox=busybox, hardware=hardware)
+        if dropbear is not None and elf_architecture(Path(dropbear).read_bytes()) != root_architecture:
+            raise ValueError('Platform initrd Dropbear differs from the root architecture')
+    release, layer = files(bundle, platform, board_dtbs, busybox=busybox, hardware=hardware, dropbear=dropbear)
     output = Path(output_directory) / f'platform-{platform}.tar.gz'
     expanded, members = write(layer, output)
     receipt = {'file': output.name, 'bytes': output.stat().st_size, 'sha256': sha(output),
@@ -394,13 +399,14 @@ def main():
     parser.add_argument('--output', type=Path, required=True, help='directory for the layer')
     parser.add_argument('--kernel-dir', type=Path, help='a staged kernel bundle (default: build or reuse it)')
     parser.add_argument('--busybox', type=Path, help="orchard's static BusyBox (default: build or reuse it)")
+    parser.add_argument('--dropbear', type=Path, help="orchard's static Dropbear for USB rescue with provisioned keys")
     parser.add_argument('--receipt', type=Path, help="also write the layer's receipt (JSON) here")
     parser.add_argument('--root-architecture', choices=('arm', 'arm64'),
                         help='require the platform to match this root architecture')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     receipt = build(args.platform, args.output, bundle=args.kernel_dir, busybox=args.busybox,
-                    root_architecture=args.root_architecture)
+                    root_architecture=args.root_architecture, dropbear=args.dropbear)
     if args.receipt:
         args.receipt.write_text(json.dumps(receipt, indent=2, sort_keys=True) + '\n')
     print(json.dumps(receipt, indent=2))

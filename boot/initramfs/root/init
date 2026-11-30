@@ -105,9 +105,10 @@ stop() {
     exec sh
 }
 
-root= mode=rw flags= fstype= init=/sbin/init
+root= mode=rw flags= fstype= init=/sbin/init rescue_now=
 for argument in $(cat /proc/cmdline); do
     case "$argument" in
+    orchard.rescue=1) rescue_now=1 ;;
     root=PARTUUID=*) root=$(echo "${argument#root=PARTUUID=}" | tr A-F a-f) ;;
     rootfstype=*) fstype=${argument#rootfstype=} ;;
     rootflags=*) flags=${argument#rootflags=} ;;
@@ -153,8 +154,15 @@ lwvm_partuuid() {
     echo "$1$2$3$4-$5$6-$7$8-$9${10}-${11}${12}${13}${14}${15}${16}"
 }
 
+# orchard.rescue=1: the USB rescue right away (a host installing into the root
+# from there), without looking for it.
+[ -z "$rescue_now" ] || stop 'rescue requested (orchard.rescue=1)'
+# The disks get 30 s of real time to show the root: a pass reads every
+# partition's header, which on a slow FTL takes far longer than the pause
+# between passes (counted passes made "30 s" 200 s on the iPhone 5).
+uptime_s() { read -r up _ < /proc/uptime; echo "${up%.*}"; }
 device=
-ticks=0
+deadline=$(($(uptime_s) + 30))
 while [ -z "$device" ]; do
     for number in /sys/class/block/*/partition; do
         [ -e "$number" ] || continue
@@ -170,14 +178,8 @@ while [ -z "$device" ]; do
         fi
     done
     [ -n "$device" ] && break
-    if sleep 0.05 2>/dev/null; then
-        ticks=$((ticks + 1))
-        [ "$ticks" -le 600 ] || stop "no partition $root after 30 s"
-    else
-        ticks=$((ticks + 20))
-        [ "$ticks" -le 600 ] || stop "no partition $root after 30 s"
-        sleep 1
-    fi
+    [ "$(uptime_s)" -lt "$deadline" ] || stop "no partition $root after 30 s"
+    sleep 0.05 2>/dev/null || sleep 1
 done
 
 mkdir -p /newroot

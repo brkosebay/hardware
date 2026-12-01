@@ -11,6 +11,26 @@
         "sha256": "9757457a242e9e3ce613a10a671e464631777b7d347c7b47c281c8ec1f1d0668"
       },
       "selected_by": "chip-reference",
+      "keys": {
+        "Firmware/dfu/iBSS.n42.RELEASE.dfu": {
+          "kind": "img3",
+          "iv": "fdad2b7a35384fa2ffc7221213ca1082",
+          "key": "74cd68729b800a20b1f8e8a3cb5517024a09f074eaa05b099db530fb5783275e",
+          "source": "The Apple Wiki / Legacy iOS Kit firmware key cache for iPhone5,2 12H321 (verified decrypting iBSS.n42.RELEASE.dfu)"
+        },
+        "Firmware/dfu/iBEC.n42.RELEASE.dfu": {
+          "kind": "img3",
+          "iv": "ba178c287f6ce38acbec569f6adbf170",
+          "key": "888f24c26a13fdb2c8182b156d793b1350428e2b6c31a634d16a61752b236dc9",
+          "source": "The Apple Wiki / Legacy iOS Kit firmware key cache for iPhone5,2 12H321 (verified decrypting iBEC.n42.RELEASE.dfu)"
+        },
+        "Firmware/all_flash/all_flash.n42ap.production/DeviceTree.n42ap.img3": {
+          "kind": "img3",
+          "iv": "40dc28c4fc1b28df6f44bff7f833b44d",
+          "key": "dccfcf97891d4fa62fef944ff646ce9a81e821883f2b6bc3cc5ca3a22ee90ce9",
+          "source": "The Apple Wiki / Legacy iOS Kit firmware key cache for iPhone5,2 12H321 (verified decrypting DeviceTree.n42ap.img3)"
+        }
+      },
       "inputs": {
         "BuildManifest.plist": {
           "ipsw": {

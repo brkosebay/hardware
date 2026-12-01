@@ -10,7 +10,9 @@ includes `s5l8950x-5.dtsi` (what the N41 and N42 share) and `s5l8950x.dtsi`.
 
 The board uses the 32-bit m1n1 loader. The tested starting point was an
 iPhone5,2 already jailbroken on iOS 8.4.1 (12H321). The board descriptor
-records this as a manual boot method. m1n1 supplies the RAM layout, scanout,
+records the automatic kloader to kDFU route. A patched iBSS and iBEC then start
+the N42-specific m1n1 build, whose early watchdog returns a failed handoff to
+iOS instead of leaving the phone hung. m1n1 supplies the RAM layout, scanout,
 initrd, and per-device wireless addresses and touch calibration to Linux.
 
 ## What ran

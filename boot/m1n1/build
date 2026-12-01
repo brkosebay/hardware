@@ -90,11 +90,22 @@ cp "$source/build/m1n1.bin" "$output"
 # kernelcache, plus the stub monitor A7-A9 iBoot expects next to it.
 cp "$source/build/m1n1-idevice.macho" "$source/build/monitor-stub.macho" "$(dirname "$output")/"
 # The 32-bit m1n1 for the ARMv7 chips (A5-A6X), from the same source: the
-# Mach-O their iBoot starts as its kernel.
+# Mach-O their iBoot starts as its kernel. Keep this generic build unchanged
+# for the A5/A5X routes.
 in_builder make clean
 in_builder make -j2 M1N1_ARCH=arm USE_CLANG=1 \
     TOOLCHAIN=/usr/lib/llvm-19/bin/ LLDDIR=/usr/lib/llvm-19/bin/ CHAINLOADING=1 \
     EXTRA_CFLAGS="$extra_cflags"
 cp "$source/build/m1n1-armv7.macho" "$(dirname "$output")/"
+# N42 needs the early watchdog before any C code can inspect the ADT. Its
+# watchdog and PRAM breadcrumb addresses are board-specific, so publish a
+# second loader instead of changing the shared A5-A6X one. The 170-second
+# handoff window is the hardware-tested installer setting; Linux disarms it.
+in_builder make clean
+in_builder make -j2 M1N1_ARCH=arm USE_CLANG=1 \
+    TOOLCHAIN=/usr/lib/llvm-19/bin/ LLDDIR=/usr/lib/llvm-19/bin/ CHAINLOADING=1 \
+    A32_CRUMB_PHYS=0xbfffc400 A32_EARLY_WDT_SECS=20 A32_WDT_LINUX_SECS=170 \
+    EXTRA_CFLAGS="$extra_cflags"
+cp "$source/build/m1n1-armv7.macho" "$(dirname "$output")/m1n1-armv7-n42.macho"
 sha256sum "$output" 2>/dev/null || shasum -a 256 "$output"
 echo "Loader: $output"

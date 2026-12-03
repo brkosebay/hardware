@@ -4,7 +4,9 @@
 # route gets an app of ours running inside iOS with access to the storage. Which routes
 # a board has follows from its chip (chips/*.toml, by `soc`), and for access routes from
 # the iOS version it runs: boards do not list routes. Within a kind, the order here is
-# the preference; a route with `named = true` is taken only when asked for by name.
+# the preference; a route with `named = true` is taken only when asked for by name, and
+# a fit with `named = true` makes the route that only on its chips (another route is the
+# default there; tools before this field ignore it and keep the file's order).
 #
 # `fits` says where a route works, from the tool's own published list (`source`).
 # `ios` is a list of version ranges, both ends included; without it any version fits.
@@ -12,14 +14,17 @@
 # device's storage or one sent from the computer, `cascadia` only one sent with it.
 schema = 1
 
+# The iPad 5 (S8003) and the iPhone 7 (T8010) start by the ibss route by default (gaster,
+# the patched iBSS and iBEC, then m1n1; proven on both, 2026-12-03); palera1n and
+# checkra1n stay there for `--boot palera1n` and `--boot checkra1n`.
 [boot.palera1n]
 ends = "m1n1"
-fits = [{ chips = ["t7000", "t7001", "s8000", "s8001", "s8003", "t8010", "t8011", "t8015"] }]
+fits = [{ chips = ["t7000", "t7001", "s8000", "s8001", "t8011", "t8015"] }, { chips = ["s8003", "t8010"], named = true }]
 source = "https://palera.in: devices from A8 to A11"
 
 [boot.checkra1n]
 ends = "m1n1"
-fits = [{ chips = ["s5l8960x", "t7000", "t7001", "s8000", "s8001", "s8003", "t8010", "t8011", "t8015"] }]
+fits = [{ chips = ["s5l8960x", "t7000", "t7001", "s8000", "s8001", "t8011", "t8015"] }, { chips = ["s8003", "t8010"], named = true }]
 source = "https://checkra.in: iPhone 5s to iPhone X (A7 to A11)"
 
 # On the 32-bit chips (A5 to A6X) no tool of ours enters the boot ROM: the route starts

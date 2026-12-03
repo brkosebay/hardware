@@ -11,6 +11,14 @@ is missing or empty.
 
 ## Unreleased
 
+### Install & launch
+
+- The iPad 5 and the iPhone 7 start by the `ibss` route by default: gaster from
+  DFU mode, Apple's patched iBSS and iBEC, then m1n1, with no Pongo and no
+  second palera1n run. palera1n and checkra1n stay available there with
+  `--boot palera1n` (`--palera1n`) and `--boot checkra1n`; this needs an
+  Orchard that knows `named` on a route's fit (older ones keep palera1n first).
+
 ## [0.3.22] - 2026-12-03
 
 ### Devices

@@ -56,6 +56,26 @@ class Routes(unittest.TestCase):
                 with self.subTest(board=path.parent.name):
                     self.assertEqual(device['boot']['methods'][0], 'ibss-m1n1')
 
+    def default_boot(self, soc):
+        """The boot routes a chip takes without being asked, in order."""
+        return [name for name, route in self.routes['boot'].items()
+                if not route.get('named')
+                and any(soc in fit['chips'] and not fit.get('named') for fit in route['fits'])]
+
+    def test_the_ipad_5_and_the_iphone_7_start_by_ibss_and_keep_palera1n_when_asked(self):
+        for soc in ('s8003', 't8010'):
+            with self.subTest(chip=soc):
+                self.assertEqual(self.default_boot(soc)[:1], ['ibss'])
+                for name in ('palera1n', 'checkra1n'):
+                    self.assertTrue(any(soc in fit['chips'] for fit in self.routes['boot'][name]['fits']), name)
+        # The other 64-bit chips keep the file's order.
+        self.assertEqual(self.default_boot('s8000')[:1], ['palera1n'])
+
+    def test_a_chip_is_named_or_not_by_one_fit(self):
+        for name, route in self.routes['boot'].items():
+            seen = [soc for fit in route['fits'] for soc in fit['chips']]
+            self.assertEqual(len(seen), len(set(seen)), name)
+
     def test_access_routes_need_an_ios_version(self):
         for name, route in self.routes['access'].items():
             self.assertTrue(all(fit.get('ios') for fit in route['fits']), name)
